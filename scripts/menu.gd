@@ -179,7 +179,7 @@ func _build_ui() -> void:
 
 	_help_box.add_child(UiTheme.make_label("INSTRUKSI MISI", 30, UiTheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 	var mission := UiTheme.make_label(
-		"Tebas tengkuk merah Titan sebanyak mungkin dalam 60 detik.\nHook dapat menancap pada batang pohon raksasa maupun tubuh Titan.",
+		"Tebas tengkuk merah Titan sebanyak mungkin sebelum waktu habis (75 / 60 / 50 detik sesuai level).\nHook dapat menancap pada batang pohon raksasa maupun tubuh Titan.",
 		16, UiTheme.TEXT, HORIZONTAL_ALIGNMENT_CENTER
 	)
 	mission.autowrap_mode = TextServer.AUTOWRAP_WORD

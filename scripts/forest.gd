@@ -186,7 +186,7 @@ func _scatter_props(rock_mat: Material, moss_mat: Material, bush_mat: Material) 
 	_add_multimesh("Boulders", rock_mesh, 85, func() -> Transform3D:
 		var p := _rand_ground_pos(9.0, area_radius + 4.0)
 		var s := Vector3(_rng.randf_range(0.8, 3.2), _rng.randf_range(0.5, 1.9), _rng.randf_range(0.8, 3.0))
-		var b := Basis.from_euler(Vector3(_rng.randf() * 0.4, _rng.randf() * TAU, _rng.randf() * 0.4)).scaled(s)
+		var b := Basis.from_euler(Vector3(_rng.randf() * 0.4, _rng.randf() * TAU, _rng.randf() * 0.4)).scaled_local(s)
 		return Transform3D(b, Vector3(p.x, s.y * 0.28, p.y))
 	)
 
@@ -200,7 +200,7 @@ func _scatter_props(rock_mat: Material, moss_mat: Material, bush_mat: Material) 
 		var p := _rand_ground_pos(12.0, area_radius)
 		var length := _rng.randf_range(6.0, 14.0)
 		var rad := _rng.randf_range(0.7, 1.4)
-		var b := Basis.from_euler(Vector3(PI * 0.5, _rng.randf() * TAU, _rng.randf_range(-0.08, 0.08))).scaled(Vector3(rad, length, rad))
+		var b := Basis.from_euler(Vector3(PI * 0.5, _rng.randf() * TAU, _rng.randf_range(-0.08, 0.08))).scaled_local(Vector3(rad, length, rad))
 		return Transform3D(b, Vector3(p.x, rad * 0.42, p.y))
 	)
 
@@ -213,7 +213,7 @@ func _scatter_props(rock_mat: Material, moss_mat: Material, bush_mat: Material) 
 	_add_multimesh("Undergrowth", bush_mesh, 130, func() -> Transform3D:
 		var p := _rand_ground_pos(7.0, area_radius + 4.0)
 		var s := Vector3(_rng.randf_range(1.2, 3.4), _rng.randf_range(0.6, 1.6), _rng.randf_range(1.2, 3.4))
-		var b := Basis.from_euler(Vector3(0.0, _rng.randf() * TAU, 0.0)).scaled(s)
+		var b := Basis.from_euler(Vector3(0.0, _rng.randf() * TAU, 0.0)).scaled_local(s)
 		return Transform3D(b, Vector3(p.x, s.y * 0.35, p.y))
 	)
 

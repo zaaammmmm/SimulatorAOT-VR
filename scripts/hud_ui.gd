@@ -174,7 +174,8 @@ func _build_corner_badges(root: Control, diff_name: String) -> void:
 func _build_bottom_gauges() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	margin.add_theme_constant_override("margin_bottom", 26)
+	margin.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	margin.add_theme_constant_override("margin_bottom", 24)
 	margin.add_theme_constant_override("margin_left", 28)
 	margin.add_theme_constant_override("margin_right", 28)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE

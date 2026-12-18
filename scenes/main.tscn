@@ -36,8 +36,8 @@ fog_mode = 0
 fog_light_color = Color(0.42, 0.52, 0.46, 1)
 fog_light_energy = 0.68
 fog_sun_scatter = 0.22
-fog_density = 0.0085
-fog_sky_affect = 0.55
+fog_density = 0.0115
+fog_sky_affect = 0.65
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
 albedo_texture = ExtResource("9_floor_diff")
@@ -45,11 +45,11 @@ roughness_texture = ExtResource("11_floor_rough")
 normal_enabled = true
 normal_scale = 0.85
 normal_texture = ExtResource("10_floor_nor")
-uv1_scale = Vector3(56, 56, 1)
+uv1_scale = Vector3(140, 140, 1)
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
 material = SubResource("StandardMaterial3D_ground")
-size = Vector2(360, 360)
+size = Vector2(900, 900)
 
 [sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_ground"]
 
@@ -85,7 +85,7 @@ light_energy = 0.76
 shadow_enabled = true
 shadow_bias = 0.08
 directional_shadow_mode = 0
-directional_shadow_max_distance = 75.0
+directional_shadow_max_distance = 55.0
 
 [node name="Ground" type="StaticBody3D" parent="."]
 

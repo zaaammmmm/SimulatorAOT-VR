@@ -41,11 +41,11 @@ roughness_texture = ExtResource("7_floor_rough")
 normal_enabled = true
 normal_scale = 0.85
 normal_texture = ExtResource("6_floor_nor")
-uv1_scale = Vector3(56, 56, 1)
+uv1_scale = Vector3(140, 140, 1)
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
 material = SubResource("StandardMaterial3D_ground")
-size = Vector2(360, 360)
+size = Vector2(900, 900)
 
 [node name="Menu" type="Node3D"]
 script = ExtResource("1_menu")

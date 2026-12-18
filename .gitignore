@@ -3,3 +3,4 @@ android/
 build/
 *.apk
 *.log
+docs/

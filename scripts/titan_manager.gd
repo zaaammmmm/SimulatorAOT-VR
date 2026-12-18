@@ -55,13 +55,13 @@ func _ready() -> void:
 	_muscle_mat.roughness = 0.72
 
 	for tint in [
-		Color(0.82, 0.68, 0.56),
-		Color(0.78, 0.58, 0.48),
-		Color(0.58, 0.14, 0.12),
+		Color(0.9, 0.72, 0.54),
+		Color(0.86, 0.54, 0.42),
+		Color(0.7, 0.14, 0.11),
 	]:
 		var m := StandardMaterial3D.new()
 		m.albedo_color = tint
-		m.roughness = 0.68
+		m.roughness = 0.62
 		_skin_mats.append(m)
 
 	_nape_mat = StandardMaterial3D.new()

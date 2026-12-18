@@ -167,6 +167,7 @@ func _build_corner_badges(root: Control, diff_name: String) -> void:
 	_fps_label = UiTheme.make_label("FPS: --", 15, UiTheme.ACCENT_BRIGHT, HORIZONTAL_ALIGNMENT_RIGHT)
 	_fps_label.custom_minimum_size = Vector2(72, 0)
 	fp.add_child(_fps_label)
+	fp.visible = not OS.has_feature("movie")
 	tr.add_child(fp)
 	root.add_child(tr)
 

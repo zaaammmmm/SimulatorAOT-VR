@@ -26,10 +26,20 @@ func _ready() -> void:
 		print("OpenXR not initialized; running desktop fallback")
 
 	var cfg := GameConfig.current()
+	player.demo_mode = OS.get_cmdline_user_args().has("--demo")
 	player.setup(is_vr, sfx)
 	titan_manager.set_trees(forest.tree_colliders)
 	titan_manager.set_player(player)
 	hud.build(is_vr, player.camera, float(cfg["round_duration"]), String(cfg["name"]))
+
+	if player.demo_mode:
+		var dir_script := load("res://scripts/demo_director.gd") as Script
+		if dir_script != null:
+			var director := Node.new()
+			director.name = "DemoDirector"
+			director.set_script(dir_script)
+			add_child(director)
+			director.init(player, titan_manager, forest)
 
 	player.nape_sliced.connect(_on_nape_sliced)
 	player.restart_requested.connect(restart_game)

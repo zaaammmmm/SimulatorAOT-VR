@@ -24,6 +24,9 @@ const ARENA_LIMIT := 122.0
 
 var is_vr := false
 var gameplay_active := false
+var demo_mode := false
+var demo_boost := false
+var demo_move := Vector2.ZERO
 var gas := MAX_GAS
 var boost_sfx_cooldown := 0.0
 var _gas_drain := GAS_DRAIN
@@ -69,7 +72,7 @@ func setup(vr_enabled: bool, sfx: Node) -> void:
 	_gas_drain = float(cfg["gas_drain"])
 	_slash_vr = float(cfg["slash_vr"])
 	_slash_desktop = float(cfg["slash_desktop"])
-	if not is_vr and DisplayServer.get_name() != "headless":
+	if not is_vr and not demo_mode and DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	reset_pose()
 
@@ -88,7 +91,7 @@ func reset_pose() -> void:
 
 func set_gameplay_active(active: bool) -> void:
 	gameplay_active = active
-	if not is_vr and DisplayServer.get_name() != "headless":
+	if not is_vr and not demo_mode and DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if active else Input.MOUSE_MODE_VISIBLE
 	if active:
 		_hooks["left"]["held"] = true
@@ -222,8 +225,21 @@ func _build_hand_gear(side: String, hand: Node3D, dot_color: Color) -> void:
 	_dots[side] = dot
 
 
+func demo_set_look(yaw: float, pitch: float) -> void:
+	_yaw = yaw
+	_pitch = clampf(pitch, deg_to_rad(-78.0), deg_to_rad(78.0))
+	xr_origin.rotation.y = _yaw
+	camera.rotation.x = _pitch
+
+
+func demo_swing() -> void:
+	_swing_timer = 0.28
+	if _sfx:
+		_sfx.play_slash()
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if is_vr or DisplayServer.get_name() == "headless":
+	if is_vr or demo_mode or DisplayServer.get_name() == "headless":
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
@@ -284,7 +300,9 @@ func _physics_process(delta: float) -> void:
 func _update_desktop_hands(delta: float) -> void:
 	var cam_xf := camera.global_transform
 	var center_hit := _raycast_grapple(cam_xf.origin, -cam_xf.basis.z)
-	var aim_point: Vector3 = center_hit if center_hit != Vector3.INF else cam_xf.origin - cam_xf.basis.z * HOOK_RANGE
+	var aim_point: Vector3 = cam_xf.origin - cam_xf.basis.z * HOOK_RANGE
+	if center_hit != Vector3.INF and cam_xf.origin.distance_to(center_hit) >= 6.0:
+		aim_point = center_hit
 
 	var swing_offset := 0.0
 	if _swing_timer > 0.0:
@@ -329,7 +347,7 @@ func _read_inputs_and_hooks() -> void:
 		left_trig = left_hand.get_float("trigger") > 0.55 or left_hand.is_button_pressed("trigger_click")
 		right_trig = right_hand.get_float("trigger") > 0.55 or right_hand.is_button_pressed("trigger_click")
 		restart_btn = left_hand.is_button_pressed("by_button") or right_hand.is_button_pressed("by_button")
-	elif DisplayServer.get_name() != "headless":
+	elif not demo_mode and DisplayServer.get_name() != "headless":
 		left_trig = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 		right_trig = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 
@@ -337,8 +355,9 @@ func _read_inputs_and_hooks() -> void:
 		restart_requested.emit()
 	_restart_held = restart_btn
 
-	_process_hook_input("left", left_hand, left_trig)
-	_process_hook_input("right", right_hand, right_trig)
+	if not demo_mode:
+		_process_hook_input("left", left_hand, left_trig)
+		_process_hook_input("right", right_hand, right_trig)
 
 
 func _process_hook_input(side: String, hand: XRController3D, pressed: bool) -> void:
@@ -392,6 +411,8 @@ func _is_boosting() -> bool:
 			or left_hand.is_button_pressed("ax_button")
 			or right_hand.is_button_pressed("ax_button")
 		)
+	if demo_mode:
+		return demo_boost
 	if DisplayServer.get_name() == "headless":
 		return false
 	return Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_SHIFT)
@@ -444,15 +465,16 @@ func _apply_movement(delta: float) -> void:
 
 	# Light WASD movement for desktop positioning or ground walk.
 	if not is_vr and DisplayServer.get_name() != "headless":
-		var move := Vector2.ZERO
-		if Input.is_key_pressed(KEY_W):
-			move.y += 1.0
-		if Input.is_key_pressed(KEY_S):
-			move.y -= 1.0
-		if Input.is_key_pressed(KEY_D):
-			move.x += 1.0
-		if Input.is_key_pressed(KEY_A):
-			move.x -= 1.0
+		var move := demo_move if demo_mode else Vector2.ZERO
+		if not demo_mode:
+			if Input.is_key_pressed(KEY_W):
+				move.y += 1.0
+			if Input.is_key_pressed(KEY_S):
+				move.y -= 1.0
+			if Input.is_key_pressed(KEY_D):
+				move.x += 1.0
+			if Input.is_key_pressed(KEY_A):
+				move.x -= 1.0
 		if move.length_squared() > 0.0:
 			move = move.normalized()
 			var fwd := -xr_origin.global_transform.basis.z

@@ -9,6 +9,7 @@ var _b_held := false
 var _stick_ready := true
 var _titan_model: Node3D
 var _orbit_time := 0.0
+var _demo_mode := false
 
 var _title_box: VBoxContainer
 var _help_box: VBoxContainer
@@ -25,6 +26,7 @@ var _diff_btns: Array[Button] = []
 
 
 func _ready() -> void:
+	_demo_mode = OS.get_cmdline_user_args().has("--demo")
 	var xr := XRServer.find_interface("OpenXR")
 	if xr and xr.is_initialized():
 		is_vr = true
@@ -314,6 +316,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_orbit_time += delta
+	if _demo_mode:
+		if _orbit_time >= 4.2 and _orbit_time < 7.8 and not _showing_instructions:
+			_set_page(true)
+		elif _orbit_time >= 7.8:
+			_demo_mode = false
+			start_game()
+			return
 	if not is_vr:
 		camera.rotation.y = sin(_orbit_time * 0.22) * 0.14
 		camera.rotation.x = 0.08 + sin(_orbit_time * 0.15) * 0.03

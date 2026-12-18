@@ -6,6 +6,7 @@ var is_vr := false
 var _showing_instructions := false
 var _trigger_held := false
 var _b_held := false
+var _stick_ready := true
 var _titan_model: Node3D
 var _orbit_time := 0.0
 
@@ -14,6 +15,7 @@ var _help_box: VBoxContainer
 var _btn_start: Button
 var _btn_help: Button
 var _btn_back: Button
+var _diff_btns: Array[Button] = []
 
 @onready var xr_origin: XROrigin3D = $XROrigin3D
 @onready var camera: XRCamera3D = $XROrigin3D/XRCamera3D
@@ -122,8 +124,28 @@ func _build_ui() -> void:
 	_title_box.add_child(sub)
 
 	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 14)
+	spacer.custom_minimum_size = Vector2(0, 10)
 	_title_box.add_child(spacer)
+
+	_title_box.add_child(UiTheme.make_label("TINGKAT KESULITAN", 13, UiTheme.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
+	var diff_row := HBoxContainer.new()
+	diff_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	diff_row.add_theme_constant_override("separation", 10)
+	_title_box.add_child(diff_row)
+	for i in GameConfig.PRESETS.size():
+		var b := Button.new()
+		b.text = GameConfig.PRESETS[i]["name"]
+		UiTheme.style_button(b, false)
+		b.custom_minimum_size = Vector2(118, 40)
+		b.add_theme_font_size_override("font_size", 16)
+		b.pressed.connect(_set_difficulty.bind(i))
+		diff_row.add_child(b)
+		_diff_btns.append(b)
+	_refresh_diff_buttons()
+
+	var spacer2 := Control.new()
+	spacer2.custom_minimum_size = Vector2(0, 6)
+	_title_box.add_child(spacer2)
 
 	_btn_start = Button.new()
 	_btn_start.text = "MULAI LATIHAN"
@@ -147,7 +169,7 @@ func _build_ui() -> void:
 	_title_box.add_child(btn_quit)
 
 	if is_vr:
-		var hint := UiTheme.make_label("[Trigger] Mulai  |  [B/Y] Instruksi", 15, UiTheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+		var hint := UiTheme.make_label("[Trigger] Mulai  |  [Stick] Level  |  [B/Y] Instruksi", 15, UiTheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 		_title_box.add_child(hint)
 
 	# --- Instructions Page ---
@@ -234,6 +256,19 @@ func _build_ui() -> void:
 		add_child(layer)
 
 
+func _set_difficulty(idx: int) -> void:
+	GameConfig.difficulty = clampi(idx, 0, GameConfig.PRESETS.size() - 1)
+	_refresh_diff_buttons()
+
+
+func _refresh_diff_buttons() -> void:
+	for i in _diff_btns.size():
+		var active := i == GameConfig.difficulty
+		UiTheme.style_button(_diff_btns[i], active)
+		_diff_btns[i].custom_minimum_size = Vector2(118, 40)
+		_diff_btns[i].add_theme_font_size_override("font_size", 16)
+
+
 func _set_page(show_help: bool) -> void:
 	_showing_instructions = show_help
 	_title_box.visible = not show_help
@@ -276,5 +311,11 @@ func _process(delta: float) -> void:
 			start_game()
 		if b_btn and not _b_held:
 			_set_page(not _showing_instructions)
+		var sx := right_hand.get_vector2("primary").x
+		if absf(sx) > 0.65 and _stick_ready and not _showing_instructions:
+			_set_difficulty(GameConfig.difficulty + (1 if sx > 0.0 else -1))
+			_stick_ready = false
+		elif absf(sx) < 0.35:
+			_stick_ready = true
 		_trigger_held = trig
 		_b_held = b_btn

@@ -24,9 +24,10 @@ func _ready() -> void:
 	else:
 		print("OpenXR not initialized; running desktop fallback")
 
+	var cfg := GameConfig.current()
 	player.setup(is_vr, sfx)
 	titan_manager.set_player(player)
-	hud.build(is_vr, player.camera)
+	hud.build(is_vr, player.camera, float(cfg["round_duration"]), String(cfg["name"]))
 
 	player.nape_sliced.connect(_on_nape_sliced)
 	player.restart_requested.connect(restart_game)
@@ -57,7 +58,8 @@ func _process(_delta: float) -> void:
 		player.gas,
 		player.velocity.length(),
 		compass,
-		player.get_hook_states()
+		player.get_hook_states(),
+		player.is_nape_in_slash_range()
 	)
 
 
@@ -97,7 +99,7 @@ func _enter_game_over() -> void:
 	player.set_gameplay_active(false)
 	sfx.set_in_game(false)
 	sfx.play_end()
-	hud.show_game_over(titan_manager.score, titan_manager.best_score, titan_manager.max_combo)
+	hud.show_game_over(titan_manager.score, titan_manager.best_score, titan_manager.max_combo, String(GameConfig.current()["name"]))
 
 
 func _on_confirm_pressed() -> void:

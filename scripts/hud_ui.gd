@@ -22,6 +22,11 @@ var _hook_l: Panel
 var _hook_r: Panel
 var _kill_label: Label
 var _crosshair: Control
+var _crosshair_rects: Array[ColorRect] = []
+var _slash_hint: Label
+var _fps_label: Label
+var _diff_label: Label
+var _fps_timer := 0.0
 var _ov_title: Label
 var _ov_rank: Label
 var _ov_body: Label
@@ -30,7 +35,7 @@ var _ov_hint: Label
 var _kill_timer := 0.0
 
 
-func build(is_vr: bool, camera: Camera3D) -> void:
+func build(is_vr: bool, camera: Camera3D, round_duration: float = 60.0, diff_name: String = "NORMAL") -> void:
 	_is_vr = is_vr
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -42,9 +47,12 @@ func build(is_vr: bool, camera: Camera3D) -> void:
 	root.add_child(_hud_layer)
 
 	_build_top_bar()
+	_build_corner_badges(root, diff_name)
 	_build_bottom_gauges()
 	_build_center_widgets()
 	_build_overlay(root)
+	_time_bar.max_value = round_duration
+	_time_bar.value = round_duration
 
 	if is_vr:
 		var vp := SubViewport.new()
@@ -129,6 +137,38 @@ func _build_top_bar() -> void:
 	_compass_label = UiTheme.make_label("TITAN  --", 15, UiTheme.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	comp_pill.add_child(_compass_label)
 	vbox.add_child(comp_pill)
+
+
+func _build_corner_badges(root: Control, diff_name: String) -> void:
+	# Top-left: current difficulty badge.
+	var tl := MarginContainer.new()
+	tl.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	tl.add_theme_constant_override("margin_top", 20)
+	tl.add_theme_constant_override("margin_left", 24)
+	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dp := PanelContainer.new()
+	dp.add_theme_stylebox_override("panel", UiTheme.panel_box(UiTheme.BG_DARK, UiTheme.ACCENT, 10, 8))
+	dp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_diff_label = UiTheme.make_label("LEVEL: " + diff_name, 14, UiTheme.GOLD)
+	dp.add_child(_diff_label)
+	tl.add_child(dp)
+	root.add_child(tl)
+
+	# Top-right: live FPS counter (visible during gameplay and overlays).
+	var tr := MarginContainer.new()
+	tr.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	tr.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	tr.add_theme_constant_override("margin_top", 20)
+	tr.add_theme_constant_override("margin_right", 24)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fp := PanelContainer.new()
+	fp.add_theme_stylebox_override("panel", UiTheme.panel_box(UiTheme.BG_DARK, Color(0.35, 0.48, 0.4, 0.55), 10, 8))
+	fp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fps_label = UiTheme.make_label("FPS: --", 15, UiTheme.ACCENT_BRIGHT, HORIZONTAL_ALIGNMENT_RIGHT)
+	_fps_label.custom_minimum_size = Vector2(72, 0)
+	fp.add_child(_fps_label)
+	tr.add_child(fp)
+	root.add_child(tr)
 
 
 func _build_bottom_gauges() -> void:
@@ -238,7 +278,17 @@ func _build_center_widgets() -> void:
 		cr.color = Color(1.0, 1.0, 1.0, 0.78)
 		cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_crosshair.add_child(cr)
+		_crosshair_rects.append(cr)
 	center.add_child(_crosshair)
+
+	_slash_hint = UiTheme.make_label("TEBAS [E/F]!" if not _is_vr else "AYUN TEBAS!", 15, UiTheme.CORAL, HORIZONTAL_ALIGNMENT_CENTER)
+	_slash_hint.set_anchors_preset(Control.PRESET_CENTER)
+	_slash_hint.offset_left = -90
+	_slash_hint.offset_right = 90
+	_slash_hint.offset_top = 18
+	_slash_hint.offset_bottom = 42
+	_slash_hint.visible = false
+	_hud_layer.add_child(_slash_hint)
 
 	_kill_label = UiTheme.make_label("", 32, UiTheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	_kill_label.set_anchors_preset(Control.PRESET_CENTER)
@@ -303,7 +353,7 @@ func _build_overlay(root: Control) -> void:
 	box.add_child(_ov_hint)
 
 
-func update_stats(score: int, combo: int, time_left: float, gas: float, speed: float, compass: String, hooks: Dictionary) -> void:
+func update_stats(score: int, combo: int, time_left: float, gas: float, speed: float, compass: String, hooks: Dictionary, nape_near: bool = false) -> void:
 	_score_label.text = str(score)
 	_combo_label.text = "x%d!" % combo if combo >= 2 else ""
 	_time_label.text = "%ds" % int(ceil(time_left))
@@ -325,6 +375,12 @@ func update_stats(score: int, combo: int, time_left: float, gas: float, speed: f
 
 	_set_hook_dot(_hook_l, hooks.get("left", "idle"), UiTheme.CYAN)
 	_set_hook_dot(_hook_r, hooks.get("right", "idle"), UiTheme.CORAL)
+
+	var ch_color := UiTheme.CORAL if nape_near else Color(1.0, 1.0, 1.0, 0.78)
+	for cr in _crosshair_rects:
+		cr.color = ch_color
+	if _slash_hint:
+		_slash_hint.visible = nape_near
 
 
 func show_kill(combo: int) -> void:
@@ -348,7 +404,7 @@ func show_pause() -> void:
 	_ov_hint.text = "[Trigger] Lanjut  |  [B/Y] Ulang" if _is_vr else "[Tab] Lanjut  |  [R] Ulang"
 
 
-func show_game_over(score: int, best: int, max_combo: int) -> void:
+func show_game_over(score: int, best: int, max_combo: int, diff_name: String = "NORMAL") -> void:
 	_hud_layer.visible = false
 	_overlay.visible = true
 	_ov_title.text = "MISI SELESAI"
@@ -356,7 +412,7 @@ func show_game_over(score: int, best: int, max_combo: int) -> void:
 	_ov_rank.text = "RANK " + rank
 	_ov_rank.visible = true
 	_ov_btn_resume.visible = false
-	_ov_body.text = "Skor: %d Titan\nRekor Terbaik: %d Titan\nMax Combo: x%d" % [score, best, max_combo]
+	_ov_body.text = "Level: %s\nSkor: %d Titan\nRekor Terbaik: %d Titan\nMax Combo: x%d" % [diff_name, score, best, max_combo]
 	_ov_hint.text = "[Trigger] Main Lagi" if _is_vr else "[R] Main Lagi"
 
 
@@ -366,6 +422,14 @@ func hide_overlay() -> void:
 
 
 func _process(delta: float) -> void:
+	_fps_timer -= delta
+	if _fps_timer <= 0.0 and _fps_label != null:
+		_fps_timer = 0.25
+		var fps := Engine.get_frames_per_second()
+		_fps_label.text = "FPS: %d" % fps
+		var col := UiTheme.ACCENT_BRIGHT if fps >= 72 else (UiTheme.GOLD if fps >= 45 else UiTheme.CORAL)
+		_fps_label.add_theme_color_override("font_color", col)
+
 	if _kill_timer > 0.0:
 		_kill_timer -= delta
 		if _kill_timer <= 0.0:

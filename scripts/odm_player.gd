@@ -26,6 +26,9 @@ var is_vr := false
 var gameplay_active := false
 var gas := MAX_GAS
 var boost_sfx_cooldown := 0.0
+var _gas_drain := GAS_DRAIN
+var _slash_vr := SLASH_MIN_SPEED
+var _slash_desktop := DESKTOP_SLASH_SPEED
 
 var _yaw := 0.0
 var _pitch := 0.0
@@ -53,6 +56,7 @@ var _blade_speed := {"left": 0.0, "right": 0.0}
 var _cables := {}
 var _dots := {}
 var _blades := {}
+var _blade_areas := {}
 var _sfx: Node
 var _gas_particles: CPUParticles3D
 
@@ -60,6 +64,10 @@ var _gas_particles: CPUParticles3D
 func setup(vr_enabled: bool, sfx: Node) -> void:
 	is_vr = vr_enabled
 	_sfx = sfx
+	var cfg := GameConfig.current()
+	_gas_drain = float(cfg["gas_drain"])
+	_slash_vr = float(cfg["slash_vr"])
+	_slash_desktop = float(cfg["slash_desktop"])
 	if not is_vr and DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	reset_pose()
@@ -173,13 +181,14 @@ func _build_hand_gear(side: String, hand: Node3D, dot_color: Color) -> void:
 	area.monitorable = false
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(0.18, 0.22, 1.15)
+	box.size = Vector3(0.45, 0.45, 1.55)
 	shape.shape = box
-	shape.position = Vector3(0.0, 0.0, -0.6)
+	shape.position = Vector3(0.0, 0.0, -0.78)
 	area.add_child(shape)
 	blade_root.add_child(area)
 	area.area_entered.connect(_on_blade_area_entered.bind(side))
 	_blades[side] = blade_root
+	_blade_areas[side] = area
 
 	var cable_mat := StandardMaterial3D.new()
 	cable_mat.albedo_color = Color(0.88, 0.9, 0.94)
@@ -257,6 +266,7 @@ func _physics_process(delta: float) -> void:
 	if gameplay_active:
 		_read_inputs_and_hooks()
 		_apply_movement(delta)
+		_check_active_slashes()
 		if _sfx:
 			_sfx.set_wind_speed(velocity.length())
 	_update_visuals()
@@ -416,7 +426,7 @@ func _apply_movement(delta: float) -> void:
 		elif active_points.size() == 1:
 			boost_dir = (boost_dir * 0.6 + (active_points[0] - global_position).normalized() * 0.4).normalized()
 		velocity += boost_dir * GAS_BOOST_ACCEL * delta
-		gas = maxf(0.0, gas - GAS_DRAIN * delta)
+		gas = maxf(0.0, gas - _gas_drain * delta)
 		if boost_sfx_cooldown <= 0.0:
 			boost_sfx_cooldown = 0.22
 			if _sfx:
@@ -532,11 +542,49 @@ func _update_visuals() -> void:
 		mat.set_shader_parameter("intensity", speed_ratio * 0.62)
 
 
+func _check_active_slashes() -> void:
+	# Check current overlapping areas so pressing E/F while already inside a nape still scores.
+	for side in ["left", "right"]:
+		var area: Area3D = _blade_areas.get(side)
+		if area == null:
+			continue
+		for other in area.get_overlapping_areas():
+			_on_blade_area_entered(other, side)
+	# Desktop swing assist: crisp reach against nearby napes during an active E/F swing.
+	if not is_vr and _swing_timer > 0.0:
+		var origin := camera.global_position
+		var fwd := -camera.global_transform.basis.z
+		for n in get_tree().get_nodes_in_group("titan_nape"):
+			var nape := n as Area3D
+			if nape == null or not nape.monitorable:
+				continue
+			var diff := nape.global_position - origin
+			var d := diff.length()
+			if d <= 5.2 and (d < 1.8 or fwd.dot(diff / d) > 0.35):
+				if _sfx:
+					_sfx.play_slash()
+				nape_sliced.emit(nape)
+
+
+func is_nape_in_slash_range() -> bool:
+	var origin := camera.global_position
+	var fwd := -camera.global_transform.basis.z
+	for n in get_tree().get_nodes_in_group("titan_nape"):
+		var nape := n as Area3D
+		if nape == null or not nape.monitorable:
+			continue
+		var diff := nape.global_position - origin
+		var d := diff.length()
+		if d <= 11.0 and (d < 2.2 or fwd.dot(diff / d) > 0.55):
+			return true
+	return false
+
+
 func _on_blade_area_entered(area: Area3D, side: String) -> void:
 	if not area.is_in_group("titan_nape"):
 		return
-	var fast_enough: bool = float(_blade_speed[side]) >= SLASH_MIN_SPEED
-	if not is_vr and (_swing_timer > 0.0 or velocity.length() >= DESKTOP_SLASH_SPEED):
+	var fast_enough: bool = float(_blade_speed[side]) >= _slash_vr
+	if not is_vr and (_swing_timer > 0.0 or velocity.length() >= _slash_desktop):
 		fast_enough = true
 	if fast_enough:
 		if _sfx:

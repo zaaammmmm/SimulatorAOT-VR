@@ -6,11 +6,17 @@ signal titan_fell(pos: Vector3)
 
 const TITAN_SCENE_PATH := "res://assets/models/titan.glb"
 const COMBO_WINDOW := 8.5
+const MIN_SPAWN_SEP := 34.0
+const MIN_TITAN_SEP := 24.0
 
 @export var target_count: int = 6
 @export var round_duration: float = 60.0
-@export var spawn_min_radius: float = 28.0
-@export var spawn_max_radius: float = 84.0
+@export var spawn_min_radius: float = 30.0
+@export var spawn_max_radius: float = 88.0
+
+var _speed_mult := 1.0
+var _nape_scale := 1.32
+var _chase_radius := 52.0
 
 var score := 0
 var best_score := 0
@@ -34,6 +40,12 @@ var _player_ref: Node3D
 
 func _ready() -> void:
 	_rng.seed = 42
+	var cfg := GameConfig.current()
+	target_count = int(cfg["titan_count"])
+	round_duration = float(cfg["round_duration"])
+	_speed_mult = float(cfg["titan_speed_mult"])
+	_nape_scale = float(cfg["nape_scale"])
+	_chase_radius = float(cfg["chase_radius"])
 	if ResourceLoader.exists(TITAN_SCENE_PATH):
 		_titan_scene = load(TITAN_SCENE_PATH) as PackedScene
 
@@ -117,9 +129,11 @@ func _reset_titan(t: Node3D) -> void:
 	d["waypoint"] = _rand_point()
 
 	t.visible = true
-	var p := _rand_point()
+	var sector: float = float(d["sector_angle"])
+	var p := _pick_spread_point(t, sector)
 	t.position = p
 	t.rotation = Vector3(0.0, atan2(-p.x, -p.z), 0.0)
+	d["waypoint"] = _pick_spread_point(t, sector + _rng.randf_range(-0.7, 0.7))
 
 	var nape: Area3D = d["nape"]
 	if is_instance_valid(nape):
@@ -128,7 +142,7 @@ func _reset_titan(t: Node3D) -> void:
 	if is_instance_valid(bcol):
 		bcol.set_deferred("disabled", false)
 
-	_play_clip(d, "walk", _rng.randf_range(0.55, 0.72))
+	_play_clip(d, "walk", float(d["walk_speed"]))
 
 
 func _process(delta: float) -> void:
@@ -179,12 +193,14 @@ func _update_titan_ai(t: Node3D, d: Dictionary, delta: float) -> void:
 		_play_clip(d, "idle", 0.6)
 		return
 
-	if dist_player < 56.0:
+	if dist_player < _chase_radius:
 		d["mode"] = "chase"
-		target_pos = player_pos
+		# Flank at a unique angle around the player so Titans surround instead of clumping.
+		var flank: float = float(d["sector_angle"])
+		target_pos = player_pos + Vector3(cos(flank), 0.0, sin(flank)) * 16.0
 	elif d["mode"] == "chase":
 		d["mode"] = "patrol"
-		d["waypoint"] = _rand_point()
+		d["waypoint"] = _pick_spread_point(t, float(d["sector_angle"]) + _rng.randf_range(-0.9, 0.9))
 		target_pos = d["waypoint"]
 
 	if d["mode"] == "idle":
@@ -220,7 +236,19 @@ func _update_titan_ai(t: Node3D, d: Dictionary, delta: float) -> void:
 		var cur_rate := anim.speed_scale if anim != null else anim_speed
 		var move_speed := 1.05 * ts * cur_rate
 		var forward := Vector3(sin(t.rotation.y), 0.0, cos(t.rotation.y))
-		t.position += forward * move_speed * delta
+		var sep := Vector3.ZERO
+		for other in _targets:
+			if other == t or not other.visible:
+				continue
+			var od: Dictionary = _state[other]
+			if od["mode"] == "dying":
+				continue
+			var diff := t.position - other.position
+			diff.y = 0.0
+			var odist := diff.length()
+			if odist > 0.01 and odist < MIN_TITAN_SEP:
+				sep += (diff / odist) * ((MIN_TITAN_SEP - odist) / MIN_TITAN_SEP) * 6.5
+		t.position += (forward * move_speed + sep) * delta
 		var horiz := Vector2(t.position.x, t.position.z)
 		if horiz.length() > spawn_max_radius + 10.0:
 			var clamped := horiz.normalized() * (spawn_max_radius + 10.0)
@@ -381,14 +409,14 @@ func _create_titan(idx: int) -> Node3D:
 
 	var nape_vis := MeshInstance3D.new()
 	var nape_mesh := BoxMesh.new()
-	nape_mesh.size = Vector3(1.5, 1.35, 0.55)
+	nape_mesh.size = Vector3(1.5, 1.35, 0.55) * _nape_scale
 	nape_mesh.material = _nape_mat
 	nape_vis.mesh = nape_mesh
 	nape.add_child(nape_vis)
 
 	var nape_col := CollisionShape3D.new()
 	var nape_shape := BoxShape3D.new()
-	nape_shape.size = Vector3(2.4, 2.2, 1.5)
+	nape_shape.size = Vector3(2.4, 2.2, 1.6) * _nape_scale
 	nape_col.shape = nape_shape
 	nape.add_child(nape_col)
 	nape.position = Vector3(0.0, 1.48 * titan_scale, -0.18 * titan_scale)
@@ -419,10 +447,11 @@ func _create_titan(idx: int) -> Node3D:
 
 	_state[root] = {
 		"mode": "patrol",
+		"sector_angle": (float(idx) / float(maxi(1, target_count))) * TAU,
 		"waypoint": Vector3.ZERO,
 		"idle_timer": 0.0,
 		"scale": titan_scale,
-		"walk_speed": _rng.randf_range(0.54, 0.68),
+		"walk_speed": _rng.randf_range(0.52, 0.66) * _speed_mult,
 		"anim": anim,
 		"clip": "",
 		"nape": nape,
@@ -455,6 +484,32 @@ func _find_node_by_class(node: Node, cname: String) -> Node:
 		if found != null:
 			return found
 	return null
+
+
+func _pick_spread_point(exclude: Node3D, preferred_angle: float) -> Vector3:
+	var best := _rand_point()
+	var best_min_d := -1.0
+	for attempt in 20:
+		var spread := 0.45 if attempt < 8 else PI
+		var angle := preferred_angle + _rng.randf_range(-spread, spread)
+		var dist := _rng.randf_range(spawn_min_radius, spawn_max_radius)
+		var cand := Vector3(cos(angle) * dist, 0.0, sin(angle) * dist)
+		var min_d := INF
+		if _player_ref != null:
+			var pp := Vector3(_player_ref.global_position.x, 0.0, _player_ref.global_position.z)
+			min_d = minf(min_d, cand.distance_to(pp))
+		else:
+			min_d = minf(min_d, cand.length())
+		for other in _targets:
+			if other == exclude or not other.visible:
+				continue
+			min_d = minf(min_d, cand.distance_to(Vector3(other.position.x, 0.0, other.position.z)))
+		if min_d >= MIN_SPAWN_SEP:
+			return cand
+		if min_d > best_min_d:
+			best_min_d = min_d
+			best = cand
+	return best
 
 
 func _rand_point() -> Vector3:

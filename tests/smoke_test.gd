@@ -33,6 +33,15 @@ func _init() -> void:
 	_check(titans.get_child_count() == 6, "Expected 6 titans, got %d" % titans.get_child_count())
 	_check(titans.is_active, "Expected main scene to start active")
 
+	# Verify Titans spawn spread out across the forest (not clumped together).
+	var min_pair := INF
+	for i in titans.get_child_count():
+		for j in range(i + 1, titans.get_child_count()):
+			var a := (titans.get_child(i) as Node3D).position
+			var b := (titans.get_child(j) as Node3D).position
+			min_pair = minf(min_pair, Vector2(a.x, a.z).distance_to(Vector2(b.x, b.z)))
+	_check(min_pair >= 20.0, "Titans spawned too close together (min=%.1fm)" % min_pair)
+
 	var player := main.get_node("Player")
 	_check(not player.is_vr and player.gameplay_active, "Expected active desktop fallback")
 

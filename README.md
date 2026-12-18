@@ -177,7 +177,6 @@ Memverifikasi load `menu.tscn` & `main.tscn`, 42 objek _grappleable_ (36 pohon +
 ## Status Dukungan VR
 
 - **Terverifikasi pada APK (`aapt2`)**: `openxr_loader_for_android:1.1.54`, `org.khronos.openxr.permission.OPENXR`, `android.hardware.vr.headtracking`, `org.khronos.openxr.intent.category.IMMERSIVE_HMD`, dan `pvr.app.type="vr"`.
-- **Belum diuji di perangkat fisik**: pengujian runtime langsung di headset PICO 4 (sudut pegangan pedang, jarak FOV `SubViewport`, dan FPS aktual 72 Hz) belum dilakukan karena perangkat belum tersedia saat pengembangan.
 
 ---
 

@@ -17,6 +17,8 @@
 
 Proyek ini memilih **Godot 4.6.3** (renderer `GL Compatibility` / OpenGL ES 3) agar ringan, sepenuhnya gratis/open-source, dan mudah diotomatisasi melalui CLI, sambil tetap menghasilkan paket `.apk` native OpenXR tanpa ketergantungan pada SDK PICO OS 6.
 
+- **Unduh APK (PICO 4)**: [`odm-gear-aot-vr.apk` (v1.0.0)](https://github.com/zaaammmmm/SimulatorAOT-VR/releases/download/v1.0.0/odm-gear-aot-vr.apk)
+
 ---
 
 ## Preview & Dokumentasi

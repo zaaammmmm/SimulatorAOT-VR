@@ -4,6 +4,9 @@ var _hook_wav: AudioStreamWAV
 var _slash_wav: AudioStreamWAV
 var _boost_wav: AudioStreamWAV
 var _death_wav: AudioStreamWAV
+var _fall_wav: AudioStreamWAV
+var _step_wav: AudioStreamWAV
+var _land_wav: AudioStreamWAV
 var _rumble_wav: AudioStreamWAV
 var _start_wav: AudioStreamWAV
 var _end_wav: AudioStreamWAV
@@ -23,6 +26,9 @@ func _ready() -> void:
 	_slash_wav = _make_tone(320.0, 1450.0, 0.18, 0.65, 0.42)
 	_boost_wav = _make_tone(140.0, 88.0, 0.16, 0.85, 0.16)
 	_death_wav = _make_death_sfx()
+	_fall_wav = _make_tone(62.0, 20.0, 0.65, 0.45, 0.48)
+	_step_wav = _make_tone(125.0, 58.0, 0.09, 0.72, 0.16)
+	_land_wav = _make_tone(110.0, 38.0, 0.18, 0.65, 0.34)
 	_rumble_wav = _make_tone(68.0, 38.0, 0.55, 0.35, 0.22)
 	_start_wav = _make_chord([220.0, 329.6, 440.0], 0.65, 0.24)
 	_end_wav = _make_chord([196.0, 246.9, 293.7], 0.85, 0.24)
@@ -89,6 +95,18 @@ func play_boost() -> void:
 
 func play_titan_death() -> void:
 	_play(_death_wav)
+
+
+func play_titan_fall() -> void:
+	_play(_fall_wav, _rng.randf_range(0.88, 1.06))
+
+
+func play_footstep() -> void:
+	_play(_step_wav, _rng.randf_range(0.86, 1.15))
+
+
+func play_land() -> void:
+	_play(_land_wav, _rng.randf_range(0.9, 1.08))
 
 
 func play_start() -> void:

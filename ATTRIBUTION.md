@@ -6,7 +6,6 @@ All external textures and sky HDRIs in this project are licensed under **CC0 1.0
 - **Tree Bark PBR**: `bark_brown_02` (1K Diffuse, Normal, Roughness) — https://polyhaven.com/a/bark_brown_02
 - **Forest Ground PBR**: `forest_floor` (1K Diffuse, Normal, Roughness) — https://polyhaven.com/a/forest_floor
 - **Mossy Wood PBR**: `moss_wood` (1K Diffuse, Normal, Roughness) — https://polyhaven.com/a/moss_wood
-- **Wooden Target PBR**: `wood_planks` (1K Diffuse, Normal, Roughness) — https://polyhaven.com/a/wood_planks
 - **Boulder Rock PBR**: `rock_boulder_dry` (1K Diffuse, Normal, Roughness) — https://polyhaven.com/a/rock_boulder_dry
 - **Foliage Canopy PBR**: `leaves_forest_ground` (1K Diffuse, Normal, tinted green) — https://polyhaven.com/a/leaves_forest_ground
 

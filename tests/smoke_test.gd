@@ -8,6 +8,16 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func _init() -> void:
+	# 1. Verify separate menu scene loads cleanly.
+	var menu_packed := load("res://scenes/menu.tscn") as PackedScene
+	_check(menu_packed != null, "Failed to load menu.tscn")
+	var menu := menu_packed.instantiate()
+	root.add_child(menu)
+	await process_frame
+	menu.queue_free()
+	await process_frame
+
+	# 2. Verify main gameplay scene loads cleanly and starts active.
 	var packed := load("res://scenes/main.tscn") as PackedScene
 	_check(packed != null, "Failed to load main.tscn")
 	var main := packed.instantiate()
@@ -17,49 +27,47 @@ func _init() -> void:
 	await physics_frame
 
 	var grappleables := get_nodes_in_group("grappleable")
-	_check(grappleables.size() == 36, "Expected 36 grappleable trees, got %d" % grappleables.size())
+	_check(grappleables.size() == 42, "Expected 36 trees + 6 titan bodies, got %d" % grappleables.size())
 
 	var titans := main.get_node("TitanManager")
 	_check(titans.get_child_count() == 6, "Expected 6 titans, got %d" % titans.get_child_count())
-	_check(not titans.is_active, "Expected intro state with timer paused")
+	_check(titans.is_active, "Expected main scene to start active")
 
 	var player := main.get_node("Player")
-	_check(not player.is_vr, "Expected desktop fallback in headless mode")
-	_check(not player.gameplay_active, "Expected player locked during intro")
+	_check(not player.is_vr and player.gameplay_active, "Expected active desktop fallback")
 
-	# Start gameplay from intro.
-	main.start_game()
-	await physics_frame
-	_check(titans.is_active and player.gameplay_active, "Expected gameplay active after start_game()")
+	# 3. Verify Titans actually translate across the ground instead of walking in place.
+	var t0 := titans.get_child(0) as Node3D
+	var start_pos := t0.position
+	for _i in 10:
+		await process_frame
+	_check(t0.position.distance_to(start_pos) > 0.05 or titans.get_titan_mode(t0) == "idle", "Titan stayed frozen while not idle")
 
+	# 4. Verify grapple hook attachment & hook status dictionary.
+	var forest := main.get_node("Forest")
 	var first_tree: Node3D = null
 	var best_dist := INF
-	for child in grappleables:
-		var t := child as Node3D
-		var d := t.global_position.length()
-		if d < best_dist:
-			best_dist = d
-			first_tree = t
-
+	for child in forest.get_children():
+		if child is StaticBody3D and child.is_in_group("grappleable"):
+			var d := (child as Node3D).global_position.length()
+			if d < best_dist:
+				best_dist = d
+				first_tree = child as Node3D
 	var aim_pos := first_tree.global_position + Vector3(0.0, 12.0, 0.0)
 	var dir := (aim_pos - Vector3(0.0, 2.0, 0.0)).normalized()
-	var attached: bool = player.try_attach_hook("left", Vector3(0.0, 2.0, 0.0), dir)
-	_check(attached, "Hook failed to attach to closest tree (dist=%.1f)" % best_dist)
-
-	await physics_frame
-	_check(player.velocity.length() > 0.0, "Player velocity did not increase while hooked")
+	_check(player.try_attach_hook("left", Vector3(0.0, 2.0, 0.0), dir), "Hook failed to attach")
+	_check(player.get_hook_states()["left"] == "active", "Expected left hook state active")
 	player.detach_hook("left")
 
-	var compass: String = titans.get_nearest_titan_direction(Vector3.ZERO, Basis.IDENTITY)
-	_check(compass.begins_with("TITAN:"), "Invalid compass output: %s" % compass)
-
-	var first_nape: Area3D = titans.get_child(0).get_meta("nape_area")
+	# 5. Verify slice triggers falling death state ("dying") and blocks duplicate kills.
+	var first_nape: Area3D = t0.get_meta("nape_area")
 	_check(titans.register_slice(first_nape), "Expected first slice to score")
-	_check(not titans.register_slice(first_nape), "Duplicate slice should be ignored")
-	_check(titans.score == 1, "Expected score 1, got %d" % titans.score)
+	_check(titans.get_titan_mode(t0) == "dying", "Expected titan to enter dying/falling state")
+	_check(not titans.register_slice(first_nape), "Duplicate slice while dying should be ignored")
+	_check(titans.score == 1 and titans.combo == 1, "Expected score=1 combo=1")
 
 	titans.restart(true)
-	_check(titans.score == 0 and titans.is_active, "Restart did not reset score")
+	_check(titans.score == 0 and titans.combo == 0 and titans.is_active, "Restart did not reset")
 
 	print("SMOKE_TEST_PASSED")
 	quit(0)

@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3 uid="uid://odm_main_scene"]
+[gd_scene load_steps=21 format=3 uid="uid://odm_main_scene"]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/forest.gd" id="2_forest"]
@@ -6,13 +6,14 @@
 [ext_resource type="Script" path="res://scripts/titan_manager.gd" id="4_titan"]
 [ext_resource type="Script" path="res://scripts/sfx.gd" id="5_sfx"]
 [ext_resource type="Shader" path="res://shaders/vignette.gdshader" id="6_vignette"]
-[ext_resource type="Texture2D" path="res://assets/sky/puresky_2k.hdr" id="7_sky"]
-[ext_resource type="Texture2D" path="res://assets/textures/forest_floor_diff.jpg" id="8_floor_diff"]
-[ext_resource type="Texture2D" path="res://assets/textures/forest_floor_nor.jpg" id="9_floor_nor"]
-[ext_resource type="Texture2D" path="res://assets/textures/forest_floor_rough.jpg" id="10_floor_rough"]
+[ext_resource type="Script" path="res://scripts/hud_ui.gd" id="7_hud"]
+[ext_resource type="Texture2D" path="res://assets/sky/puresky_2k.hdr" id="8_sky"]
+[ext_resource type="Texture2D" path="res://assets/textures/forest_floor_diff.jpg" id="9_floor_diff"]
+[ext_resource type="Texture2D" path="res://assets/textures/forest_floor_nor.jpg" id="10_floor_nor"]
+[ext_resource type="Texture2D" path="res://assets/textures/forest_floor_rough.jpg" id="11_floor_rough"]
 
 [sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_1"]
-panorama = ExtResource("7_sky")
+panorama = ExtResource("8_sky")
 
 [sub_resource type="Sky" id="Sky_1"]
 sky_material = SubResource("PanoramaSkyMaterial_1")
@@ -39,11 +40,11 @@ fog_density = 0.0085
 fog_sky_affect = 0.55
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
-albedo_texture = ExtResource("8_floor_diff")
-roughness_texture = ExtResource("10_floor_rough")
+albedo_texture = ExtResource("9_floor_diff")
+roughness_texture = ExtResource("11_floor_rough")
 normal_enabled = true
 normal_scale = 0.85
-normal_texture = ExtResource("9_floor_nor")
+normal_texture = ExtResource("10_floor_nor")
 uv1_scale = Vector3(56, 56, 1)
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
@@ -65,27 +66,14 @@ shader = ExtResource("6_vignette")
 shader_parameter/intensity = 0.0
 shader_parameter/color = Color(0, 0, 0, 1)
 
-[sub_resource type="QuadMesh" id="QuadMesh_menu"]
-size = Vector2(1.95, 1.18)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_menu"]
-transparency = 1
-shading_mode = 0
-albedo_color = Color(0.05, 0.08, 0.06, 0.82)
-no_depth_test = true
-render_priority = 120
-
-[sub_resource type="SphereMesh" id="SphereMesh_crosshair"]
-radius = 0.0045
-height = 0.009
-radial_segments = 6
-rings = 4
-
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
 
 [node name="Sfx" type="Node" parent="."]
 script = ExtResource("5_sfx")
+
+[node name="HudUi" type="Node" parent="."]
+script = ExtResource("7_hud")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_1")
@@ -132,77 +120,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.22)
 mesh = SubResource("QuadMesh_vignette")
 material_override = SubResource("ShaderMaterial_vignette")
 cast_shadow = 0
-
-[node name="Crosshair" type="MeshInstance3D" parent="Player/XROrigin3D/XRCamera3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.95)
-mesh = SubResource("SphereMesh_crosshair")
-cast_shadow = 0
-
-[node name="HudLabel" type="Label3D" parent="Player/XROrigin3D/XRCamera3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.34, -1.1)
-pixel_size = 0.0021
-no_depth_test = true
-render_priority = 122
-modulate = Color(1, 1, 1, 0.95)
-outline_modulate = Color(0, 0, 0, 0.92)
-text = ""
-font_size = 34
-outline_size = 8
-
-[node name="KillLabel" type="Label3D" parent="Player/XROrigin3D/XRCamera3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, -1.1)
-visible = false
-pixel_size = 0.0024
-no_depth_test = true
-render_priority = 123
-modulate = Color(1, 0.78, 0.25, 1)
-outline_modulate = Color(0.25, 0.02, 0.0, 0.95)
-text = "TITAN SLAIN! +1"
-font_size = 42
-outline_size = 10
-
-[node name="MenuPanel" type="Node3D" parent="Player/XROrigin3D/XRCamera3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.95)
-
-[node name="Bg" type="MeshInstance3D" parent="Player/XROrigin3D/XRCamera3D/MenuPanel"]
-mesh = SubResource("QuadMesh_menu")
-material_override = SubResource("StandardMaterial3D_menu")
-cast_shadow = 0
-
-[node name="TitleLabel" type="Label3D" parent="Player/XROrigin3D/XRCamera3D/MenuPanel"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0.01)
-pixel_size = 0.0026
-no_depth_test = true
-render_priority = 125
-modulate = Color(0.95, 0.97, 0.94, 1)
-outline_modulate = Color(0.08, 0.22, 0.14, 1)
-text = "ODM GEAR TRAINING"
-font_size = 46
-outline_size = 10
-
-[node name="BodyLabel" type="Label3D" parent="Player/XROrigin3D/XRCamera3D/MenuPanel"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0, 0.01)
-pixel_size = 0.0021
-no_depth_test = true
-render_priority = 125
-modulate = Color(0.86, 0.9, 0.86, 1)
-outline_modulate = Color(0, 0, 0, 0.9)
-text = ""
-font_size = 28
-outline_size = 6
-autowrap_mode = 2
-width = 820.0
-
-[node name="PromptLabel" type="Label3D" parent="Player/XROrigin3D/XRCamera3D/MenuPanel"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4, 0.01)
-pixel_size = 0.0022
-no_depth_test = true
-render_priority = 125
-modulate = Color(1, 0.82, 0.32, 1)
-outline_modulate = Color(0, 0, 0, 0.95)
-text = ""
-font_size = 32
-outline_size = 8
 
 [node name="LeftHand" type="XRController3D" parent="Player/XROrigin3D"]
 tracker = &"left_hand"

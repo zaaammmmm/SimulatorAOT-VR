@@ -33,6 +33,9 @@ var _snap_ready := true
 var _restart_held := false
 var _confirm_held := false
 var _swing_timer := 0.0
+var _step_timer := 0.0
+var _bob_phase := 0.0
+var _was_on_floor := true
 
 var _hooks := {
 	"left": {"active": false, "held": false, "point": Vector3.ZERO, "length": 0.0},
@@ -45,13 +48,6 @@ var _blade_speed := {"left": 0.0, "right": 0.0}
 @onready var camera: XRCamera3D = $XROrigin3D/XRCamera3D
 @onready var left_hand: XRController3D = $XROrigin3D/LeftHand
 @onready var right_hand: XRController3D = $XROrigin3D/RightHand
-@onready var hud_label: Label3D = $XROrigin3D/XRCamera3D/HudLabel
-@onready var kill_label: Label3D = $XROrigin3D/XRCamera3D/KillLabel
-@onready var crosshair: MeshInstance3D = $XROrigin3D/XRCamera3D/Crosshair
-@onready var menu_panel: Node3D = $XROrigin3D/XRCamera3D/MenuPanel
-@onready var menu_title: Label3D = $XROrigin3D/XRCamera3D/MenuPanel/TitleLabel
-@onready var menu_body: Label3D = $XROrigin3D/XRCamera3D/MenuPanel/BodyLabel
-@onready var menu_prompt: Label3D = $XROrigin3D/XRCamera3D/MenuPanel/PromptLabel
 @onready var vignette_mesh: MeshInstance3D = $XROrigin3D/XRCamera3D/Vignette
 
 var _cables := {}
@@ -83,8 +79,8 @@ func reset_pose() -> void:
 
 func set_gameplay_active(active: bool) -> void:
 	gameplay_active = active
-	if crosshair:
-		crosshair.visible = active and not is_vr
+	if not is_vr and DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if active else Input.MOUSE_MODE_VISIBLE
 	if active:
 		_hooks["left"]["held"] = true
 		_hooks["right"]["held"] = true
@@ -96,41 +92,23 @@ func set_gameplay_active(active: bool) -> void:
 			_gas_particles.emitting = false
 
 
-func show_menu(title: String, body: String, prompt: String) -> void:
-	if menu_panel:
-		menu_title.text = title
-		menu_body.text = body
-		menu_prompt.text = prompt
-		menu_panel.visible = true
-
-
-func hide_menu() -> void:
-	if menu_panel:
-		menu_panel.visible = false
-
-
-func show_kill_flash(visible_flag: bool) -> void:
-	if kill_label:
-		kill_label.visible = visible_flag
-
-
-func set_hud_text(text: String) -> void:
-	if hud_label:
-		hud_label.text = text
+func get_hook_states() -> Dictionary:
+	var out := {}
+	for side in ["left", "right"]:
+		var h: Dictionary = _hooks[side]
+		if h["active"]:
+			out[side] = "active"
+		elif _dots.has(side) and (_dots[side] as Node3D).visible:
+			out[side] = "ready"
+		else:
+			out[side] = "idle"
+	return out
 
 
 func _ready() -> void:
 	_build_hand_gear("left", left_hand, Color(0.25, 0.72, 1.0))
 	_build_hand_gear("right", right_hand, Color(1.0, 0.42, 0.32))
 	_build_gas_particles()
-	if crosshair:
-		var cm := StandardMaterial3D.new()
-		cm.albedo_color = Color(1.0, 1.0, 1.0, 0.72)
-		cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		cm.no_depth_test = true
-		cm.render_priority = 121
-		crosshair.material_override = cm
 
 
 func _build_gas_particles() -> void:
@@ -251,11 +229,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _sfx:
 				_sfx.play_slash()
 	elif event is InputEventMouseButton and event.pressed:
-		if not gameplay_active and event.button_index == MOUSE_BUTTON_LEFT:
-			if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-			confirm_pressed.emit()
-		elif Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		if gameplay_active and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_yaw -= event.relative.x * 0.0024
@@ -488,7 +462,32 @@ func _apply_movement(delta: float) -> void:
 	if velocity.length() > MAX_SPEED:
 		velocity = velocity.normalized() * MAX_SPEED
 
+	var pre_vel_y := velocity.y
 	move_and_slide()
+	var on_floor := is_on_floor()
+
+	# Landing thud & grounded walking footsteps (+ subtle desktop-only head-bob).
+	if on_floor and not _was_on_floor and pre_vel_y < -4.5:
+		if _sfx:
+			_sfx.play_land()
+	if on_floor:
+		var ground_speed := Vector2(velocity.x, velocity.z).length()
+		if ground_speed > 1.2:
+			_step_timer -= delta
+			if _step_timer <= 0.0:
+				_step_timer = clampf(0.54 - ground_speed * 0.02, 0.28, 0.48)
+				if _sfx:
+					_sfx.play_footstep()
+			if not is_vr:
+				_bob_phase += delta * (7.5 + ground_speed * 0.45)
+				camera.position.y = lerpf(camera.position.y, 1.65 + sin(_bob_phase) * 0.04, 10.0 * delta)
+		elif not is_vr:
+			camera.position.y = lerpf(camera.position.y, 1.65, 10.0 * delta)
+	else:
+		_step_timer = 0.1
+		if not is_vr:
+			camera.position.y = lerpf(camera.position.y, 1.65, 6.0 * delta)
+	_was_on_floor = on_floor
 
 	# Soft arena boundary.
 	var horiz_pos := Vector2(global_position.x, global_position.z)

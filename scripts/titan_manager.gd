@@ -34,6 +34,7 @@ var _skin_mats: Array[StandardMaterial3D] = []
 var _steam_mesh: SphereMesh
 var _targets: Array[Node3D] = []
 var _state := {}
+var _trees: Array[Dictionary] = []
 var _pulse_time := 0.0
 var _player_ref: Node3D
 
@@ -91,6 +92,10 @@ func _ready() -> void:
 
 func set_player(player: Node3D) -> void:
 	_player_ref = player
+
+
+func set_trees(trees: Array[Dictionary]) -> void:
+	_trees = trees
 
 
 func set_active(active: bool) -> void:
@@ -249,6 +254,7 @@ func _update_titan_ai(t: Node3D, d: Dictionary, delta: float) -> void:
 			if odist > 0.01 and odist < MIN_TITAN_SEP:
 				sep += (diff / odist) * ((MIN_TITAN_SEP - odist) / MIN_TITAN_SEP) * 6.5
 		t.position += (forward * move_speed + sep) * delta
+		_resolve_tree_collisions(t, ts)
 		var horiz := Vector2(t.position.x, t.position.z)
 		if horiz.length() > spawn_max_radius + 10.0:
 			var clamped := horiz.normalized() * (spawn_max_radius + 10.0)
@@ -486,6 +492,24 @@ func _find_node_by_class(node: Node, cname: String) -> Node:
 	return null
 
 
+func _resolve_tree_collisions(t: Node3D, titan_scale: float) -> void:
+	if _trees.is_empty():
+		return
+	var titan_r := titan_scale * 0.44
+	var p := Vector2(t.position.x, t.position.z)
+	for tr in _trees:
+		var tp: Vector2 = tr["pos"]
+		var min_d: float = float(tr["radius"]) + titan_r
+		var diff := p - tp
+		var dist_sq := diff.length_squared()
+		if dist_sq < min_d * min_d:
+			var dist := sqrt(dist_sq)
+			var push_dir := diff / dist if dist > 0.001 else Vector2.RIGHT
+			p = tp + push_dir * min_d
+	t.position.x = p.x
+	t.position.z = p.y
+
+
 func _pick_spread_point(exclude: Node3D, preferred_angle: float) -> Vector3:
 	var best := _rand_point()
 	var best_min_d := -1.0
@@ -504,6 +528,11 @@ func _pick_spread_point(exclude: Node3D, preferred_angle: float) -> Vector3:
 			if other == exclude or not other.visible:
 				continue
 			min_d = minf(min_d, cand.distance_to(Vector3(other.position.x, 0.0, other.position.z)))
+		var cand2 := Vector2(cand.x, cand.z)
+		for tr in _trees:
+			var clearance: float = cand2.distance_to(tr["pos"]) - float(tr["radius"]) - 4.5
+			if clearance < 0.0:
+				min_d = minf(min_d, clearance)
 		if min_d >= MIN_SPAWN_SEP:
 			return cand
 		if min_d > best_min_d:

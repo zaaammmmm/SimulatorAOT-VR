@@ -321,7 +321,8 @@ func _build_overlay(root: Control) -> void:
 	_ov_rank = UiTheme.make_label("", 54, UiTheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	box.add_child(_ov_rank)
 
-	_ov_body = UiTheme.make_label("", 18, UiTheme.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_ov_body = UiTheme.make_label("", 17, UiTheme.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_ov_body.autowrap_mode = TextServer.AUTOWRAP_WORD
 	box.add_child(_ov_body)
 
 	var sp := Control.new()
@@ -397,11 +398,10 @@ func show_pause() -> void:
 	_ov_rank.visible = false
 	_ov_btn_resume.visible = true
 	_ov_body.text = (
-		"Trigger: Hook  |  Grip/A/X: Boost\nAyun Tangan: Tebas  |  Stick Kanan: Putar"
-		if _is_vr else
-		"Klik Kiri/Kanan: Hook  |  Space/Shift: Boost\nE/F: Tebas  |  WASD: Jalan  |  Tab: Lanjut"
+		"PICO 4 (VR): Trigger Hook | Grip/A/X Boost | Ayun Tebas | Stick Putar | Menu Jeda\n"
+		+ "Desktop: Klik Hook | Space/Shift Boost | E/F Tebas | WASD Jalan | Tab Jeda"
 	)
-	_ov_hint.text = "[Trigger] Lanjut  |  [B/Y] Ulang" if _is_vr else "[Tab] Lanjut  |  [R] Ulang"
+	_ov_hint.text = "[Trigger] Lanjut  |  [Menu] Lanjut  |  [B/Y] Ulang" if _is_vr else "[Tab] Lanjut  |  [R] Ulang"
 
 
 func show_game_over(score: int, best: int, max_combo: int, diff_name: String = "NORMAL") -> void:

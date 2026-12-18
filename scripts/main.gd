@@ -9,6 +9,7 @@ var is_vr := false
 var state: State = State.PLAYING
 
 @onready var player: CharacterBody3D = $Player
+@onready var forest: Node3D = $Forest
 @onready var titan_manager: Node3D = $TitanManager
 @onready var sfx: Node = $Sfx
 @onready var hud: Node = $HudUi
@@ -26,6 +27,7 @@ func _ready() -> void:
 
 	var cfg := GameConfig.current()
 	player.setup(is_vr, sfx)
+	titan_manager.set_trees(forest.tree_colliders)
 	titan_manager.set_player(player)
 	hud.build(is_vr, player.camera, float(cfg["round_duration"]), String(cfg["name"]))
 

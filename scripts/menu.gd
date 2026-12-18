@@ -96,7 +96,7 @@ func _build_ui() -> void:
 	root_ctrl.add_child(center)
 
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(560, 0)
+	card.custom_minimum_size = Vector2(580, 0)
 	card.add_theme_stylebox_override("panel", UiTheme.panel_box(UiTheme.BG_DARK, UiTheme.ACCENT, 18, 34))
 	center.add_child(card)
 
@@ -185,29 +185,29 @@ func _build_ui() -> void:
 	mission.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_help_box.add_child(mission)
 
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 22)
-	grid.add_theme_constant_override("v_separation", 8)
-	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var rows: Array = [
+	var cols := HBoxContainer.new()
+	cols.alignment = BoxContainer.ALIGNMENT_CENTER
+	cols.add_theme_constant_override("separation", 26)
+	_help_box.add_child(cols)
+
+	var vr_rows: Array = [
 		["Trigger Kiri / Kanan", "Tembak & tahan Hook"],
 		["Grip / A / X", "Reel-in + Gas Boost"],
 		["Ayun Tangan", "Tebas Tengkuk Titan"],
 		["Stick Kanan", "Snap Turn 35 derajat"],
-		["B / Y", "Restart Ronde"],
-	] if is_vr else [
+		["Menu (Kiri)", "Jeda / Instruksi"],
+		["B / Y", "Restart / Menu"],
+	]
+	var pc_rows: Array = [
 		["Mouse", "Lihat & Bidik"],
 		["Klik Kiri / Kanan", "Tembak & tahan Hook"],
 		["Space / Shift", "Reel-in + Gas Boost"],
-		["E / F (atau >= 9 m/s)", "Tebas Tengkuk Titan"],
+		["E / F (atau cepat)", "Tebas Tengkuk Titan"],
 		["WASD", "Jalan / Geser Ringan"],
-		["Tab / R / Esc", "Pause / Restart / Kursor"],
+		["Tab / R / Esc", "Jeda / Restart / Kursor"],
 	]
-	for pair in rows:
-		grid.add_child(UiTheme.make_label(pair[0], 16, UiTheme.CYAN))
-		grid.add_child(UiTheme.make_label(pair[1], 16, UiTheme.TEXT))
-	_help_box.add_child(grid)
+	cols.add_child(_make_control_card("PICO 4 (VR)", vr_rows, UiTheme.CYAN))
+	cols.add_child(_make_control_card("DESKTOP (TESTING)", pc_rows, UiTheme.GOLD))
 
 	var btn_row := HBoxContainer.new()
 	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -231,7 +231,7 @@ func _build_ui() -> void:
 
 	if is_vr:
 		var vp := SubViewport.new()
-		vp.size = Vector2i(1024, 720)
+		vp.size = Vector2i(1180, 720)
 		vp.transparent_bg = true
 		vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		vp.add_child(root_ctrl)
@@ -254,6 +254,24 @@ func _build_ui() -> void:
 		var layer := CanvasLayer.new()
 		layer.add_child(root_ctrl)
 		add_child(layer)
+
+
+func _make_control_card(heading: String, rows: Array, key_color: Color) -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", UiTheme.panel_box(UiTheme.BG_PANEL, Color(key_color.r, key_color.g, key_color.b, 0.45), 12, 16))
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	pc.add_child(vb)
+	vb.add_child(UiTheme.make_label(heading, 15, key_color, HORIZONTAL_ALIGNMENT_CENTER))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 6)
+	for pair in rows:
+		grid.add_child(UiTheme.make_label(pair[0], 14, key_color))
+		grid.add_child(UiTheme.make_label(pair[1], 14, UiTheme.TEXT))
+	vb.add_child(grid)
+	return pc
 
 
 func _set_difficulty(idx: int) -> void:

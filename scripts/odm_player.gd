@@ -35,6 +35,7 @@ var _pitch := 0.0
 var _snap_ready := true
 var _restart_held := false
 var _confirm_held := false
+var _menu_held := false
 var _swing_timer := 0.0
 var _step_timer := 0.0
 var _bob_phase := 0.0
@@ -74,7 +75,7 @@ func setup(vr_enabled: bool, sfx: Node) -> void:
 
 
 func reset_pose() -> void:
-	global_position = Vector3(0.0, 0.5, 0.0)
+	global_position = Vector3(0.0, 0.0 if is_vr else 0.5, 0.0)
 	velocity = Vector3.ZERO
 	gas = MAX_GAS
 	_yaw = 0.0
@@ -261,6 +262,11 @@ func _physics_process(delta: float) -> void:
 		if vr_confirm and not _confirm_held and not gameplay_active:
 			confirm_pressed.emit()
 		_confirm_held = vr_confirm
+
+		var vr_menu := left_hand.is_button_pressed("menu_button") or right_hand.is_button_pressed("menu_button")
+		if vr_menu and not _menu_held:
+			toggle_help_pressed.emit()
+		_menu_held = vr_menu
 
 	_update_blade_speeds(delta)
 	if gameplay_active:

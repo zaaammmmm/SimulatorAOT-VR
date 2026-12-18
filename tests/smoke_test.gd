@@ -52,6 +52,17 @@ func _init() -> void:
 		await process_frame
 	_check(t0.position.distance_to(start_pos) > 0.05 or titans.get_titan_mode(t0) == "idle", "Titan stayed frozen while not idle")
 
+	# Verify Titans do not overlap tree trunks after collision resolution.
+	var forest_node := main.get_node("Forest")
+	var trees: Array = forest_node.tree_colliders
+	_check(trees.size() >= 36, "Expected tree_colliders populated")
+	var sample_tree: Dictionary = trees[0]
+	var t_test := titans.get_child(0) as Node3D
+	t_test.position = Vector3((sample_tree["pos"] as Vector2).x, 0.0, (sample_tree["pos"] as Vector2).y)
+	titans._resolve_tree_collisions(t_test, 8.0)
+	var pushed_dist := Vector2(t_test.position.x, t_test.position.z).distance_to(sample_tree["pos"] as Vector2)
+	_check(pushed_dist >= float(sample_tree["radius"]) + 8.0 * 0.44 - 0.05, "Titan failed to push out of tree trunk")
+
 	# 4. Verify grapple hook attachment & hook status dictionary.
 	var forest := main.get_node("Forest")
 	var first_tree: Node3D = null

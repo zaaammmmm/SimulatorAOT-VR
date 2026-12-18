@@ -5,6 +5,7 @@ extends Node3D
 @export var area_radius: float = 108.0
 @export var min_clear_radius: float = 15.0
 
+var tree_colliders: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 
 
@@ -108,6 +109,7 @@ func _spawn_tree(
 	var body := StaticBody3D.new()
 	body.position = pos
 	body.rotation.y = _rng.randf() * TAU
+	tree_colliders.append({"pos": Vector2(pos.x, pos.z), "radius": radius * 1.15})
 	if grappleable:
 		body.add_to_group("grappleable")
 

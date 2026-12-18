@@ -152,7 +152,7 @@ Mode Desktop Fallback aktif otomatis apabila runtime OpenXR tidak terdeteksi.
 Sesuaikan path `JAVA_HOME`, `ANDROID_HOME`, dan `GODOT_BIN` di [`build.sh`](build.sh) bila perlu, lalu jalankan:
 
 ```bash
-# Build APK debug ke build/odm-gear-vr.apk
+# Build APK debug ke build/odm-gear-aot-vr.apk
 ./build.sh
 
 # Build sekaligus install ke PICO 4 via USB (Developer Mode + USB Debugging aktif)
